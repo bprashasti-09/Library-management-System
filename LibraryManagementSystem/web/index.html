@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16v-4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="added" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="issued" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+<symbol id="returned" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.5 2.7 3.5 5.5"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+</defs></svg>
+<div class="app">
+<aside id="side"><div class="brand"><svg class="i"><use href="#book"/></svg>Library</div>
+<nav id="menu"><a data-s="home"><svg class="i"><use href="#grid"/></svg>Dashboard</a><a data-s="books"><svg class="i"><use href="#book"/></svg>Book Collection</a><a data-s="add"><svg class="i"><use href="#added"/></svg>Add New Book</a><a data-s="issue"><svg class="i"><use href="#issued"/></svg>Issue Book</a><a data-s="return"><svg class="i"><use href="#returned"/></svg>Return Book</a><a data-s="students"><svg class="i"><use href="#users"/></svg>Students</a><a data-s="reports"><svg class="i"><use href="#chart"/></svg>Reports</a><a data-s="about"><svg class="i"><use href="#info"/></svg>About</a></nav></aside>
+<div class="content">
+<div class="top"><button id="burger" aria-label="Menu"><svg class="i"><use href="#menu"/></svg></button><div><h2>Library Management System</h2><span id="who">Welcome</span></div></div>
+<main>
+<section id="home">
+  <div class="hero"><div><h1 id="welcome">Welcome to Your Library</h1><p>Manage your collection, track borrowed books and keep your library organised.</p></div>
+    <div class="btns"><button class="btn" data-go="add"><svg class="i"><use href="#added"/></svg>Add book</button>
+    <button class="btn" data-go="issue"><svg class="i"><use href="#issued"/></svg>Issue book</button>
+    <button class="btn" data-go="return"><svg class="i"><use href="#returned"/></svg>Return book</button></div></div>
+  <div class="stats" id="stats"></div>
+  <div class="cols">
+    <div class="card"><h2>Recently added</h2><div class="shelf" id="recent"></div></div>
+    <div class="card"><h2>Recent activity</h2><ul class="act" id="activity"></ul></div>
+  </div>
+</section>
+
+<section id="books" hidden>
+  <h1>Book collection</h1><p class="sub" id="count"></p>
+  <div class="tools">
+    <div class="field"><svg class="i"><use href="#search"/></svg><input id="q" placeholder="Search by title, author or ID"></div>
+    <select id="cat" aria-label="Category"></select>
+    <div class="seg" id="status"><button data-v="all" class="on">All</button><button data-v="Available">Available</button><button data-v="Issued">Issued</button></div>
+  </div>
+  <div id="book-list"></div>
+</section>
+
+<section id="add" hidden><h1>Add a new book</h1>
+  <form class="card" data-url="/api/add" style="margin-top:20px">
+    <label>Book ID</label><input name="id" required>
+    <label>Book title</label><input name="title" required>
+    <label>Author name</label><input name="author" required>
+    <label>Category</label><input name="category" list="cats" placeholder="e.g. Computer Science"><datalist id="cats"></datalist>
+    <button class="btn" style="margin-top:20px">Add book</button><div class="msg" hidden></div>
+  </form></section>
+
+<section id="issue" hidden><h1>Issue a book</h1><p class="sub">Each student can borrow up to three books.</p>
+  <form class="card" data-url="/api/issue" style="margin-top:20px">
+    <label>Student ID</label><input name="studentId" required>
+    <label>Student name</label><input name="studentName" required>
+    <label>Book ID</label><input name="bookId" required>
+    <button class="btn" style="margin-top:20px">Issue book</button><div class="msg" hidden></div>
+  </form></section>
+
+<section id="return" hidden><h1>Return a book</h1>
+  <form class="card" data-url="/api/return" style="margin-top:20px">
+    <label>Book ID</label><input name="bookId" required>
+    <button class="btn" style="margin-top:20px">Return book</button><div class="msg" hidden></div>
+  </form></section>
+
+<section id="students" hidden><h1>Students</h1><p class="sub">Students who have borrowed books. A student is registered the first time a book is issued to them.</p><div id="stu-t" style="margin-top:20px"></div></section>
+<section id="reports" hidden><h1>Reports</h1><p class="sub">A summary calculated from the library data.</p><div class="rep" id="rep"></div></section>
+<section id="about" hidden><h1>About</h1>
+  <div class="card" style="margin-top:20px;max-width:640px"><p>This is a college Java mini-project. A librarian can add books, browse and search the collection, and issue or return books. Each student can borrow up to three books at a time.</p>
+  <p>The back end is core Java with ArrayLists and no database. It demonstrates classes and objects, constructors, inheritance, overriding, overloading, interfaces, static and final, exception handling and string handling. Everything shown on these pages is read from that Java server.</p></div></section>
+</main>
+</div></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ico = n => '<svg class="i"><use href="#' + n + '"/></svg>';
+const TONES = ['#702F3C', '#54212D', '#6D8A70', '#8a5a44', '#5b4348', '#7a6a52'];
+const tone = s => TONES[[...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % TONES.length];
+const cover = b => '<div class="cover" style="--c:' + tone(b.category) + '"><b>' + esc(b.title) + '</b><small>' + esc(b.author) + '</small></div>';
+const S = {books: [], stats: null, activity: [], students: []}, F = {status: 'all'};
+
+async function call(url, data) {
+  const r = await fetch(url, data ? {method: 'POST', body: new URLSearchParams(data)} : {cache: 'no-store'});
+  return r.json();
+}
+async function load() {
+  try {
+    [S.stats, S.books, S.activity, S.students] = await Promise.all([call('/api/stats'), call('/api/books'), call('/api/activity'), call('/api/students')]);
+  } catch (e) { document.querySelector('main').insertAdjacentHTML('afterbegin', '<div class="msg err">Cannot reach the Java server. Start it with: java Main</div>'); return; }
+  const cats = [...new Set(S.books.map(b => b.category))].sort(), cur = $('cat').value;
+  $('cat').innerHTML = '<option value="">All categories</option>' + cats.map(c => '<option>' + esc(c) + '</option>').join('');
+  $('cat').value = cats.includes(cur) ? cur : '';
+  $('cats').innerHTML = cats.map(c => '<option value="' + esc(c) + '">').join('');
+  dash(); coll(); stu(); report();
+}
+function dash() {
+  const s = S.stats;
+  $('who').textContent = 'Welcome, ' + s.librarian;
+  const cards = [['book', s.total, 'Total books', 'all'], ['check', s.available, 'Available books', 'Available'], ['issued', s.issued, 'Issued books', 'Issued'], ['users', s.students, 'Registered students', null]];
+  $('stats').innerHTML = cards.map(c => '<div class="card stat"' + (c[3] ? ' data-st="' + c[3] + '"' : '') + '><div class="ic">' + ico(c[0]) + '</div><div><b>' + c[1] + '</b><span>' + c[2] + '</span></div></div>').join('');
+  const recent = S.books.slice(-5).reverse();
+  $('recent').innerHTML = recent.length ? recent.map(b => '<div>' + cover(b) + '<div class="mini">' + esc(b.title) + '<span>#' + b.id + '</span></div></div>').join('') : '<p class="empty">No books yet. Add the first book to start the collection.</p>';
+  $('activity').innerHTML = S.activity.length ? S.activity.map(a => '<li><div class="ic">' + ico(a.type) + '</div><div>' + esc(a.text) + '<small>' + esc(a.time) + '</small></div></li>').join('') : '<li class="empty">No activity yet.</li>';
+}
+function coll() {
+  const q = $('q').value.trim().toLowerCase(), c = $('cat').value;
+  const r = S.books.filter(b => (!q || (b.title + ' ' + b.author + ' ' + b.id).toLowerCase().includes(q)) && (!c || b.category === c) && (F.status === 'all' || b.status === F.status));
+  $('count').textContent = r.length + ' of ' + S.books.length + ' books';
+  if (!r.length) {
+    $('book-list').innerHTML = '<p class="empty">' + (S.books.length ? 'No books match your search or filters.' : 'No books yet. Add the first book to start the collection.') + '</p>';
+    return;
+  }
+  const act = b => '<button class="rowbtn" data-act="' + (b.status === 'Available' ? 'issue' : 'return') + '" data-id="' + b.id + '">' + (b.status === 'Available' ? 'Issue' : 'Return') + '</button>';
+  const rows = r.map(b => '<tr>'
+    + '<td data-label="Book ID">' + b.id + '</td>'
+    + '<td data-label="Book Title"><strong>' + esc(b.title) + '</strong></td>'
+    + '<td data-label="Author">' + esc(b.author) + '</td>'
+    + '<td data-label="Category">' + esc(b.category) + '</td>'
+    + '<td data-label="Availability"><div class="st"><span class="badge ' + b.status + '">' + b.status + '</span>' + (b.studentName ? '<small class="who">to ' + esc(b.studentName) + '</small>' : '') + '</div></td>'
+    + '<td data-label="Actions">' + act(b) + '</td></tr>').join('');
+  $('book-list').innerHTML = '<div class="wrap"><table class="bt"><thead><tr><th>Book ID</th><th>Book Title</th><th>Author</th><th>Category</th><th>Availability</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function resetFilters() {
+  $('q').value = ''; $('cat').value = ''; F.status = 'all';
+  $('status').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === 'all'));
+}
+function stu() {
+  $('stu-t').innerHTML = S.students.length ? '<div class="wrap"><table><tr><th>Student ID</th><th>Name</th><th>Borrowed</th><th>Books</th></tr>' + S.students.map(s => '<tr><td>' + esc(s.id) + '</td><td>' + esc(s.name) + '</td><td>' + s.borrowed.length + ' / 3</td><td>' + (s.borrowed.map(esc).join(', ') || '\u2013') + '</td></tr>').join('') + '</table></div>' : '<p class="empty">No students yet.</p>';
+}
+const bars = (rows, max) => rows.map(r => '<div class="br"><span>' + esc(r[0]) + '</span><i><u style="width:' + (max ? r[1] / max * 100 : 0) + '%"></u></i><b>' + r[1] + '</b></div>').join('');
+function report() {
+  const s = S.stats, cat = {};
+  S.books.forEach(b => cat[b.category] = (cat[b.category] || 0) + 1);
+  const cr = Object.entries(cat).sort((a, b) => b[1] - a[1]);
+  const top = S.students.filter(x => x.borrowed.length).sort((a, b) => b.borrowed.length - a.borrowed.length);
+  const none = '<p class="empty">Nothing to show yet.</p>';
+  $('rep').innerHTML = '<div class="card"><h2>Availability</h2>' + (s.total ? bars([['Available', s.available], ['Issued', s.issued]], s.total) : none) + '</div>'
+    + '<div class="card"><h2>Books by category</h2>' + (cr.length ? bars(cr, cr[0][1]) : none) + '</div>'
+    + '<div class="card"><h2>Current borrowers</h2>' + (top.length ? bars(top.map(x => [x.name, x.borrowed.length]), 3) : none) + '</div>';
+}
+function show(n) {
+  $('side').classList.remove('open');
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== n);
+  document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('on', a.dataset.s === n));
+  document.querySelectorAll('.msg[data-keep]').forEach(m => m.hidden = true);
+  window.scrollTo(0, 0);
+}
+function seg(id, key) {
+  $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    F[key] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); coll(); };
+}
+seg('status', 'status');
+$('q').oninput = coll; $('cat').onchange = coll;
+document.querySelectorAll('#menu a').forEach(a => { a.tabIndex = 0; a.onclick = () => show(a.dataset.s); });
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+document.body.addEventListener('click', e => {
+  const st = e.target.closest('[data-st]'), a = e.target.closest('[data-act]');
+  if (st) { F.status = st.dataset.st; $('status').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === F.status)); coll(); show('books'); }
+  if (a) { show(a.dataset.act); document.querySelector('#' + a.dataset.act + ' [name=bookId]').value = a.dataset.id; }
+});
+document.querySelectorAll('form[data-url]').forEach(f => f.onsubmit = async e => {
+  e.preventDefault();
+  const box = f.querySelector('.msg');
+  try {
+    const r = await call(f.dataset.url, Object.fromEntries(new FormData(f)));
+    box.textContent = r.message; box.className = 'msg ' + (r.ok ? 'ok' : 'err'); box.hidden = false;
+    if (r.ok) { f.reset(); resetFilters(); await load(); }
+  } catch (err) { box.textContent = 'Cannot reach the Java server.'; box.className = 'msg err'; box.hidden = false; }
+});
+$('burger').onclick = () => $('side').classList.toggle('open');
+show('home'); load();
+</script>
+</body>
+</html>

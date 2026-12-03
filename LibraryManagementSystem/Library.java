@@ -18,6 +18,7 @@ public class Library implements Borrowable {
 
     public Librarian getLibrarian() { return librarian; }
     public ArrayList<Book> getBooks() { return books; }
+    public ArrayList<Student> getStudents() { return students; }
     public int getStudentCount() { return students.size(); }
 
     public static int parseId(String text) throws LibraryException {

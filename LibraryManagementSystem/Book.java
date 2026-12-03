@@ -1,3 +1,4 @@
+
 public class Book {
     private static int totalBooks = 0;          // Static keyword
 
