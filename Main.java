@@ -7,13 +7,13 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
-import java.util.ArrayList;
 
 // Simple Java web server (com.sun.net.httpserver) + JSON API for the HTML front end
 public class Main {
-    static Library lib = new Library();
+   static Library lib;
 
     public static void main(String[] args) throws Exception {
+        lib = new Library(); // Initialize the library instance
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
         server.createContext("/", Main::page);
         server.createContext("/api", Main::api);

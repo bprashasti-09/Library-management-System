@@ -1,4 +1,12 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 // Library implements the Borrowable interface (concept 10)
 public class Library implements Borrowable {
@@ -8,6 +16,54 @@ public class Library implements Borrowable {
     private ArrayList<Student> students = new ArrayList<>();
     private Librarian librarian = new Librarian("L01", "Head Librarian");
     private ArrayList<String[]> activity = new ArrayList<>();   // {type, text, time}
+    private final Database database;
+
+    public Library() throws SQLException {
+        database = new Database();
+        loadStoredData();
+    }
+
+    private void loadStoredData() throws SQLException {
+        Map<String, Student> studentsById = new HashMap<>();
+        Map<Integer, Book> booksById = new HashMap<>();
+
+        try (Connection connection = database.openConnection()) {
+            try (Statement statement = connection.createStatement();
+                 ResultSet rows = statement.executeQuery("SELECT id, name FROM Students")) {
+                while (rows.next()) {
+                    Student student = new Student(rows.getString("id"), rows.getString("name"));
+                    students.add(student);
+                    studentsById.put(student.getId().toLowerCase(Locale.ROOT), student);
+                }
+            }
+
+            try (Statement statement = connection.createStatement();
+                 ResultSet rows = statement.executeQuery("SELECT id, title, author, category "
+                         + "FROM Books ORDER BY display_order")) {
+                while (rows.next()) {
+                    Book book = new Book(rows.getInt("id"), rows.getString("title"),
+                            rows.getString("author"), rows.getString("category"));
+                    books.add(book);
+                    booksById.put(book.getId(), book);
+                    Book.incrementTotal();
+                }
+            }
+
+            try (Statement statement = connection.createStatement();
+                 ResultSet rows = statement.executeQuery("SELECT book_id, student_id FROM Loans "
+                         + "WHERE returned_at IS NULL")) {
+                while (rows.next()) {
+                    Book book = booksById.get(rows.getInt("book_id"));
+                    Student student = studentsById.get(rows.getString("student_id").toLowerCase(Locale.ROOT));
+                    if (book == null || student == null) {
+                        throw new SQLException("An active loan refers to a missing book or student.");
+                    }
+                    book.setIssuedTo(student);
+                    student.getBorrowedBooks().add(book);
+                }
+            }
+        }
+    }
 
     public ArrayList<String[]> getActivity() { return activity; }
 
@@ -37,6 +93,21 @@ public class Library implements Borrowable {
             throw new LibraryException("Title and author cannot be empty.");
         if (searchBook(book.getId()) != null)
             throw new LibraryException("A book with ID " + book.getId() + " already exists.");
+
+        try (Connection connection = database.openConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "INSERT INTO Books(id, title, author, category, display_order) "
+                             + "VALUES (?, ?, ?, ?, "
+                             + "(SELECT COALESCE(MAX(display_order), 0) + 1 FROM Books))")) {
+            statement.setInt(1, book.getId());
+            statement.setString(2, book.getTitle());
+            statement.setString(3, book.getAuthor());
+            statement.setString(4, book.getCategory());
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not save the book to SQLite.", e);
+        }
+
         books.add(book);
         Book.incrementTotal();
         log("added", "Added \u201c" + book.getTitle() + "\u201d to the collection");
@@ -74,6 +145,8 @@ public class Library implements Borrowable {
         if (!book.isAvailable()) throw new LibraryException("Book is already issued to " + book.getIssuedTo().getName() + ".");
         if (student.getBorrowedBooks().size() >= MAX_BOOKS)
             throw new LibraryException(student.getName() + " has already borrowed " + MAX_BOOKS + " books.");
+
+        saveIssue(book, student);
         book.setIssuedTo(student);
         student.getBorrowedBooks().add(book);
         if (!students.contains(student)) students.add(student);
@@ -81,11 +154,74 @@ public class Library implements Borrowable {
         System.out.println("Issued: " + student.displayDetails());
     }
 
+    private void saveIssue(Book book, Student student) throws LibraryException {
+        try (Connection connection = database.openConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "INSERT INTO Students(id, name) VALUES (?, ?) ON CONFLICT(id) DO NOTHING")) {
+                    statement.setString(1, student.getId());
+                    statement.setString(2, student.getName());
+                    statement.executeUpdate();
+                }
+
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT COUNT(*) FROM Loans WHERE student_id = ? COLLATE NOCASE "
+                                + "AND returned_at IS NULL")) {
+                    statement.setString(1, student.getId());
+                    try (ResultSet rows = statement.executeQuery()) {
+                        if (rows.next() && rows.getInt(1) >= MAX_BOOKS) {
+                            throw new LibraryException(student.getName() + " has already borrowed "
+                                    + MAX_BOOKS + " books.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "INSERT INTO Loans(book_id, student_id) VALUES (?, ?)")) {
+                    statement.setInt(1, book.getId());
+                    statement.setString(2, student.getId());
+                    statement.executeUpdate();
+                }
+                connection.commit();
+            } catch (LibraryException e) {
+                rollback(connection);
+                throw e;
+            } catch (SQLException e) {
+                rollback(connection);
+                throw new IllegalStateException("Could not save the loan to SQLite.", e);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not save the loan to SQLite.", e);
+        }
+    }
+
+    private static void rollback(Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException ignored) {
+            // Preserve the original operation error.
+        }
+    }
+
     @Override
     public void returnBook(Book book) throws LibraryException {
         if (book == null) throw new LibraryException("Book not found.");
         if (book.isAvailable()) throw new LibraryException("This book is not currently issued.");
         Student borrower = book.getIssuedTo();
+
+        try (Connection connection = database.openConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE Loans SET returned_at = CURRENT_TIMESTAMP "
+                             + "WHERE book_id = ? AND returned_at IS NULL")) {
+            statement.setInt(1, book.getId());
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalStateException("The active loan was not found in SQLite.");
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not save the book return to SQLite.", e);
+        }
+
         borrower.getBorrowedBooks().remove(book);
         book.setIssuedTo(null);
         log("returned", borrower.getName() + " returned \u201c" + book.getTitle() + "\u201d");
