@@ -85,3 +85,4 @@ label{display:block;margin:14px 0 5px;font-weight:600;font-size:.92rem}
   .bt td:before{content:attr(data-label);font-weight:600;color:var(--mute);text-align:left;flex-shrink:0}
   .bt .st{align-items:flex-end}
 }
+[hidden]{display:none!important}

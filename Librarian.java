@@ -1,10 +1,10 @@
 public class Librarian extends User {
-    public Librarian(String id, String name) {
+    private String password;
+    public Librarian(String id, String name, String password) {
         super(id, name);
+        this.password = password;
     }
-
-    @Override   // Method overriding (concept 7)
-    public String displayDetails() {
-        return "Librarian[" + id + ", " + name + "]";
+    public boolean checkLogin(String id, String password) {
+        return getId().equals(id) && this.password.equals(password);
     }
 }
